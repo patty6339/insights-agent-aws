@@ -2,7 +2,7 @@
 
 ## Project Overview
 
-**Insight-Agent** is a minimal FastAPI microservice that provides text analysis capabilities through a single REST endpoint. This MVP demonstrates modern cloud-native development practices with secure CI/CD deployment to Google Cloud Platform.
+**Insight-Agent** is a minimal FastAPI microservice that provides text analysis capabilities through a single REST endpoint. This MVP demonstrates modern cloud-native development practices with secure CI/CD deployment to Amazon Web Services (AWS).
 
 ## Core Functionality
 
@@ -16,8 +16,7 @@
 
 ### Example Request/Response
 ```bash
-curl -X POST "https://your-service-url/analyze" \
-  -H "Authorization: Bearer $(gcloud auth print-identity-token)" \
+curl -X POST "https://your-api-gateway-url/prod/analyze" \
   -H "Content-Type: application/json" \
   -d '{"text": "Hello world!"}'
 ```
@@ -44,11 +43,10 @@ insight-agent/
 ├── terraform/             # Infrastructure as Code
 │   ├── main.tf           # Main Terraform config
 │   ├── variables.tf      # Input variables
-│   ├── apis.tf           # GCP API enablement
-│   ├── artifact_registry.tf # Container registry
-│   ├── cloud_run.tf      # Cloud Run service
-│   ├── iam.tf            # Service accounts & permissions
-│   ├── wif.tf            # Workload Identity Federation
+│   ├── ecr.tf            # ECR container registry
+│   ├── lambda.tf         # Lambda function & API Gateway
+│   ├── iam.tf            # IAM roles & permissions
+│   ├── wif.tf            # GitHub OIDC provider
 │   └── terraform.tfvars.example # Configuration template
 ├── .github/workflows/
 │   └── cicd.yml          # GitHub Actions CI/CD pipeline
@@ -65,15 +63,16 @@ insight-agent/
 - **Uvicorn**: ASGI server for production deployment
 
 ### Infrastructure
-- **Google Cloud Run**: Serverless container platform
-- **Artifact Registry**: Container image storage
+- **AWS Lambda**: Serverless container platform
+- **Amazon ECR**: Container image storage
+- **API Gateway**: HTTP API endpoint
 - **Terraform**: Infrastructure provisioning
 - **GitHub Actions**: CI/CD automation
 
 ### Security Features
-- **Workload Identity Federation**: Keyless authentication from GitHub to GCP
-- **IAM-based access control**: No public access, requires authentication
-- **Non-root container**: Security-hardened Docker image
+- **GitHub OIDC**: Keyless authentication from GitHub to AWS
+- **IAM roles**: Secure access control with least privilege
+- **Lambda runtime**: Security-hardened container environment
 - **Minimal base image**: Reduced attack surface
 
 ## Development Workflow
@@ -88,36 +87,35 @@ insight-agent/
 1. **Trigger**: Push to `main` branch
 2. **Test**: Lint with Ruff, run pytest
 3. **Build**: Create Docker image with commit SHA tag
-4. **Deploy**: Push to Artifact Registry, update Cloud Run via Terraform
+4. **Deploy**: Push to ECR, update Lambda function via Terraform
 
 ## Expected Behavior
 
 ### Successful Deployment
-- Service accessible only with valid GCP identity token
+- Service accessible via public API Gateway endpoint
 - Automatic scaling from 0 to handle traffic
-- Container logs available in Cloud Logging
+- Container logs available in CloudWatch
 - OpenAPI documentation at `/docs` endpoint
 
 ### Error Handling
 - **422**: Invalid input (empty text, malformed JSON)
 - **400**: Processing errors
-- **401/403**: Authentication/authorization failures
+- **502**: Lambda function errors
 
 ## Configuration Requirements
 
 ### GitHub Secrets
-- `GCP_PROJECT_ID`: Your GCP project ID
-- `GCP_REGION`: Deployment region (e.g., us-central1)
-- `GCP_WIF_PROVIDER`: Workload Identity Federation provider
-- `GCP_SA_EMAIL`: Service account email for CI/CD
-- `GCP_ARTIFACT_REPO`: Artifact Registry repository name
+- `AWS_ROLE_ARN`: IAM role ARN for GitHub Actions
+- `AWS_REGION`: Deployment region (e.g., us-east-1)
+- `ECR_REPOSITORY`: ECR repository name
 
 ### Terraform Variables
 Copy `terraform/terraform.tfvars.example` and configure:
-- `project_id`: GCP project ID
-- `region`: Deployment region
+- `region`: AWS region
 - `github_owner`: GitHub username/organization
 - `github_repo`: Repository name
+- `ecr_repo`: ECR repository name
+- `function_name`: Lambda function name
 
 ## Extension Points
 
@@ -131,22 +129,22 @@ The current MVP provides a foundation for advanced text analysis:
 
 ## Security Considerations
 
-- Service is **not publicly accessible** - requires IAM authentication
+- Service accessible via public API Gateway with HTTPS
 - All infrastructure provisioned with least-privilege principles
-- Container runs as non-root user (UID 10001)
-- No long-lived service account keys in CI/CD
+- Lambda runtime provides secure container environment
+- No long-lived AWS keys in CI/CD (uses OIDC)
 - Regular security updates via base image rebuilds
 
 ## Monitoring & Observability
 
-- **Cloud Run metrics**: Request count, latency, error rate
-- **Container logs**: Application and system logs in Cloud Logging
-- **Health checks**: Built-in Cloud Run health monitoring
-- **Tracing**: Request tracing available via Cloud Trace integration
+- **Lambda metrics**: Request count, duration, error rate in CloudWatch
+- **Container logs**: Application logs in CloudWatch Logs
+- **API Gateway metrics**: Request/response metrics and logging
+- **Tracing**: Request tracing available via AWS X-Ray integration
 
 ## Cost Optimization
 
 - **Scale-to-zero**: No charges when idle
 - **Pay-per-request**: Only charged for actual usage
-- **Minimal resources**: 1 CPU, 512MB memory default
-- **Efficient container**: Multi-stage build reduces image size
+- **Minimal resources**: 256MB memory, 30s timeout default
+- **Efficient container**: Lambda runtime optimized for cold starts

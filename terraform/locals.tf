@@ -1,4 +1,4 @@
 locals {
   repo_image_name = "insight-agent"
-  location_repo   = "${var.region}-docker.pkg.dev/${var.project_id}/${var.ar_repo}/${local.repo_image_name}"
+  ecr_repo_url    = "${data.aws_caller_identity.current.account_id}.dkr.ecr.${var.region}.amazonaws.com/${var.ecr_repo}"
 }

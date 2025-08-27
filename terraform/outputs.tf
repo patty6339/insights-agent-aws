@@ -1,11 +1,15 @@
-output "service_url" {
-  value = google_cloud_run_v2_service.insight.uri
+output "api_gateway_url" {
+  value = "${aws_apigatewayv2_api.insight_api.api_endpoint}/prod"
 }
 
-output "ci_deployer_sa_email" {
-  value = google_service_account.ci_deployer.email
+output "lambda_function_name" {
+  value = aws_lambda_function.insight.function_name
 }
 
-output "wif_provider_name" {
-  value = google_iam_workload_identity_pool_provider.github_provider.name
+output "github_actions_role_arn" {
+  value = aws_iam_role.github_actions.arn
+}
+
+output "ecr_repository_url" {
+  value = aws_ecr_repository.docker_repo.repository_url
 }

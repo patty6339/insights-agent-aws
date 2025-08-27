@@ -41,28 +41,30 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Auth to GCP via OIDC
-        uses: google-github-actions/auth@v2
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
         with:
-          workload_identity_provider: ${{ secrets.GCP_WIF_PROVIDER }}
-          service_account: ${{ secrets.GCP_SA_EMAIL }}
+          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+          aws-region: ${{ secrets.AWS_REGION }}
 
-      - name: Set up gcloud
-        uses: google-github-actions/setup-gcloud@v2
-        with:
-          version: ">= 470.0.0"
-
-      - name: Configure Docker auth for Artifact Registry
-        run: |
-          gcloud auth configure-docker ${{ secrets.GCP_REGION }}-docker.pkg.dev --quiet
+      - name: Login to Amazon ECR
+        id: login-ecr
+        uses: aws-actions/amazon-ecr-login@v2
 
       - name: Build & Push image
         id: build
+        env:
+          ECR_REGISTRY: ${{ steps.login-ecr.outputs.registry }}
+          ECR_REPOSITORY: ${{ secrets.ECR_REPOSITORY }}
+          IMAGE_TAG: ${{ github.sha }}
         run: |
-          IMAGE="${{ secrets.GCP_REGION }}-docker.pkg.dev/${{ secrets.GCP_PROJECT_ID }}/${{ secrets.GCP_ARTIFACT_REPO }}/insight-agent:${{ github.sha }}"
+          IMAGE="$ECR_REGISTRY/$ECR_REPOSITORY:$IMAGE_TAG"
           echo "IMAGE=$IMAGE" >> $GITHUB_OUTPUT
           docker build -t "$IMAGE" .
           docker push "$IMAGE"
+
+      - name: Setup Terraform
+        uses: hashicorp/setup-terraform@v3
 
       - name: Terraform Init
         working-directory: terraform
@@ -70,16 +72,14 @@ jobs:
 
       - name: Terraform Apply (deploy)
         env:
-          TF_VAR_project_id: ${{ secrets.GCP_PROJECT_ID }}
-          TF_VAR_region: ${{ secrets.GCP_REGION }}
-          TF_VAR_image: ${{ steps.build.outputs.IMAGE }}
+          TF_VAR_region: ${{ secrets.AWS_REGION }}
+          TF_VAR_image_uri: ${{ steps.build.outputs.IMAGE }}
           TF_VAR_github_owner: ${{ github.repository_owner }}
           TF_VAR_github_repo: ${{ github.event.repository.name }}
         working-directory: terraform
         run: |
           terraform apply -auto-approve \
-            -var "project_id=${TF_VAR_project_id}" \
             -var "region=${TF_VAR_region}" \
-            -var "image=${TF_VAR_image}" \
+            -var "image_uri=${TF_VAR_image_uri}" \
             -var "github_owner=${TF_VAR_github_owner}" \
             -var "github_repo=${TF_VAR_github_repo}"

@@ -1,30 +1,16 @@
-FROM python:3.12-slim AS base
+FROM public.ecr.aws/lambda/python:3.12
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PIP_NO_CACHE_DIR=1
 
-# System deps (security updates + tini as init)
-RUN apt-get update && apt-get upgrade -y && apt-get install -y --no-install-recommends tini && rm -rf /var/lib/apt/lists/*
-
-# Create non-root user
-RUN useradd -u 10001 -m appuser
-
-WORKDIR /app
-COPY app/requirements.txt /app/requirements.txt
-
+# Copy requirements and install dependencies
+COPY app/requirements.txt ${LAMBDA_TASK_ROOT}/requirements.txt
 RUN python -m pip install --upgrade pip \
-    && pip install -r /app/requirements.txt
+    && pip install -r ${LAMBDA_TASK_ROOT}/requirements.txt
 
-# Copy app
-COPY app /app/app
+# Copy app code
+COPY app/ ${LAMBDA_TASK_ROOT}/
 
-# Expose Cloud Run port
-EXPOSE 8080
-
-# Change ownership and drop privileges
-RUN chown -R appuser:appuser /app
-USER appuser
-
-ENTRYPOINT ["/usr/bin/tini", "--"]
-CMD ["uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8080", "--proxy-headers"]
+# Set the CMD to your handler
+CMD ["lambda_handler.handler"]

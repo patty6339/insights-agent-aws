@@ -1,36 +1,47 @@
 # Insight-Agent Project Cost Analysis
 
-## Free Tier Services
+## AWS Free Tier Services
 
-The following GCP services used in this project are covered by Google Cloud's Always Free tier:
+The following AWS services used in this project are covered by AWS Free Tier:
 
-- **Cloud Run**: 2 million requests/month + 360,000 GB-seconds compute time
-- **Artifact Registry**: 0.5 GB storage free
-- **Cloud Build**: 120 build-minutes/day (used by GitHub Actions)
-- **IAM & Workload Identity Federation**: Free
-- **Cloud Logging**: 50 GB/month free
+- **AWS Lambda**: 1 million requests/month + 400,000 GB-seconds compute time
+- **Amazon ECR**: 500 MB storage free for 12 months
+- **API Gateway**: 1 million API calls/month for 12 months
+- **IAM & OIDC**: Free
+- **CloudWatch Logs**: 5 GB/month free
 
 ## Expected Costs for MVP Usage
 
 Your project will likely stay **completely free** for development and testing because:
 
-1. **Cloud Run**: With scale-to-zero and minimal traffic, you'll stay well under the 2M request limit
-2. **Artifact Registry**: Your Docker images (~100-200MB each) fit easily in 0.5GB free storage
-3. **GitHub Actions**: Uses your GitHub minutes, not GCP build minutes
+1. **Lambda**: With scale-to-zero and minimal traffic, you'll stay well under the 1M request limit
+2. **ECR**: Your Docker images (~200-300MB each) fit easily in 500MB free storage
+3. **API Gateway**: Light testing traffic stays under 1M calls/month
+4. **GitHub Actions**: Uses your GitHub minutes, not AWS build minutes
 
 ## Potential Charges (Only if Free Tier Exceeded)
 
-- **Cloud Run**: $0.40 per million requests after free tier
-- **Artifact Registry**: $0.10/GB/month after 0.5GB
-- **Egress**: $0.12/GB for data leaving GCP (minimal for API responses)
+- **Lambda**: $0.20 per 1M requests + $0.0000166667 per GB-second after free tier
+- **API Gateway**: $1.00 per million API calls after free tier
+- **ECR**: $0.10/GB/month after 500MB
+- **Data Transfer**: $0.09/GB for data leaving AWS (minimal for API responses)
+
+## Example Monthly Costs (Post Free Tier)
+
+For 100K requests/month:
+- **Lambda**: ~$2.00 (requests + compute)
+- **API Gateway**: ~$0.10
+- **ECR**: ~$0.50 (storage)
+- **Total**: ~$2.60/month
 
 ## Cost Monitoring Recommendations
 
-1. **Enable billing alerts** at $1-5 thresholds in GCP Console
-2. **Use GCP Pricing Calculator** for future estimates: https://cloud.google.com/products/calculator
-3. **Monitor usage** in GCP Console billing section
-4. **Review monthly** billing reports for any unexpected charges
+1. **Enable billing alerts** at $1-5 thresholds in AWS Console
+2. **Use AWS Pricing Calculator** for future estimates: https://calculator.aws
+3. **Monitor usage** in AWS Cost Explorer
+4. **Set up budgets** with email notifications
+5. **Review monthly** billing reports for any unexpected charges
 
 ## Bottom Line
 
-For an MVP with light testing and development usage, you should incur **$0 monthly costs**. Only significant production traffic or storing many large container images would generate charges.
+For an MVP with light testing and development usage, you should incur **$0 monthly costs** during the first 12 months. After free tier expiration, expect ~$2-5/month for moderate usage.
