@@ -1,7 +1,8 @@
+import uvicorn
+from typing import Optional
+
 from fastapi import FastAPI, HTTPException
 from pydantic import BaseModel, Field
-from typing import Optional
-import uvicorn
 
 app = FastAPI(title="Insight-Agent", version="0.1.0")
 
