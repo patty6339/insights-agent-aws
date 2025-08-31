@@ -25,6 +25,7 @@ resource "aws_apigatewayv2_integration" "lambda_integration" {
   api_id           = aws_apigatewayv2_api.insight_api.id
   integration_type = "AWS_PROXY"
   integration_uri  = aws_lambda_function.insight.invoke_arn
+  payload_format_version = "2.0"
 }
 
 resource "aws_apigatewayv2_route" "analyze_route" {
